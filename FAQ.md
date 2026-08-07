@@ -1,10 +1,20 @@
+<!-- SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk> -->
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # FAQ
 
 ## How many provers are supported?
 
-**128 total** ProverKind variants: 89 external prover bindings plus 39 TypeChecker disciplines routed via TypedWasm Sigma.
+There is no single number, and that is the honest answer rather than a dodge:
+the tree contains **141 `ProverKind` variants** across **105 backend
+implementation files**, of which **102** provide `suggest_tactics`. Which figure
+is "the" count depends on what you are counting.
+[`docs/PROVER_COUNT.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/PROVER_COUNT.md)
+is canonical and ships the commands that reproduce each one.
 
-Of these, **12 core** are exposed by the default REST API: Coq/Rocq, Lean 4, Agda, Isabelle/HOL, Idris 2, F\*, Z3, CVC5, Alt-Ergo, Dafny, Vampire, E Prover. The remaining 116 are reachable via explicit `ProverKind` selection in CLI / REPL / GraphQL.
+**12 core** backends are exposed by the default REST API, mirroring
+`ProverKind::all_core()`: Agda, Coq, Lean 4, Isabelle/HOL, Z3, CVC5, Metamath,
+HOL Light, Mizar, PVS, ACL2, HOL4. Everything else is reachable via explicit
+`ProverKind` selection in CLI / REPL / GraphQL.
 
 The full tier table lives in [`docs/PROVER_COUNT.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/PROVER_COUNT.md).
 
@@ -32,13 +42,79 @@ No. **The repo wins** when the wiki and the in-repo docs disagree. The wiki is a
 
 Canonical sources of truth:
 - [`CLAUDE.md`](https://github.com/hyperpolymath/echidna/blob/main/CLAUDE.md) for codebase orientation
-- [`.machine_readable/6a2/STATE.a2ml`](https://github.com/hyperpolymath/echidna/blob/main/.machine_readable/6a2/STATE.a2ml) for current state
+- [`.machine_readable/descriptiles/STATE.a2ml`](https://github.com/hyperpolymath/echidna/blob/main/.machine_readable/descriptiles/STATE.a2ml) for current state
 - [`docs/ROADMAP.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/ROADMAP.md) for direction
 
-## Why MPL-2.0 and not MIT or AGPL?
+## What licence is ECHIDNA under?
 
-Practical balance: weak copyleft at the file level (modifications to MPL'd files must be open) without copyleft-by-linking (so downstream commercial use is straightforward). The project migrated from a dual MIT/Palimpsest-0.6 licence in 2026; `NOTICE` and `LICENSE` reflect the current state.
+**The repository is currently inconsistent on this point, and you should not
+rely on this page.** Read
+[`LICENSE`](https://github.com/hyperpolymath/echidna/blob/main/LICENSE) and, if
+your use depends on the answer, ask the maintainer before proceeding.
+
+What the tree actually says today:
+
+| Surface | States |
+|---|---|
+| `LICENSE`, `Cargo.toml`, README badge | AGPL-3.0-or-later |
+| Per-file `SPDX-License-Identifier` headers (588 source files) | MPL-2.0 |
+| `NOTICE` | MPL-2.0 ("Full text: LICENSE" — which is AGPL) |
+| `.reuse/dep5` | PMPL-1.0 AND Palimpsest-0.6 |
+
+The owner's recorded decision is AGPL-3.0-or-later; the per-file headers and
+`NOTICE` predate it and have not been migrated. Reconciling them is tracked as
+P0 licensing debt in
+[`docs/DEBT.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/DEBT.md).
+The historical migration path was dual MIT/Palimpsest-0.6 → MPL-2.0 → (decided)
+AGPL-3.0-or-later.
 
 ## How do I report a security issue?
 
 See [`SECURITY.md`](https://github.com/hyperpolymath/echidna/blob/main/SECURITY.md) and [`.well-known/security.txt`](https://github.com/hyperpolymath/echidna/blob/main/.well-known/security.txt). Do not disclose publicly until addressed.
+
+## Which corpus formats does echidna ingest?
+
+**17 adapters as of the 2026-06-01 saturation campaign** (`src/rust/corpus/<name>.rs`):
+
+agda, coq, lean, idris2, isabelle, metamath, mizar, hol_light, hol4, dafny, why3, fstar, acl2_books, tptp, smtlib, proofnet, minif2f.
+
+The first four shipped pre-2026-04; the other 13 landed in the saturation campaign. Each adapter is `pub fn ingest(root: &Path) -> Result<Corpus>` and surfaces hazard flags (`postulate`, `believe_me`, `sorry`, `cheat`, `Admitted`, …) via `AxiomUsage`.
+
+Full table with file extensions, upstream source URLs, and hazard flags: [`docs/CORPUS-ADAPTERS.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/CORPUS-ADAPTERS.md).
+
+## What's the difference between the four arbitration mechanisms?
+
+| Arbiter | Module | Output | Strength |
+|---|---|---|---|
+| **Portfolio** | `src/rust/verification/portfolio.rs` | Categorical agreement summary | Simple majority across N solvers; no calibration needed. |
+| **Bayesian** | `src/rust/verification/bayesian_arbiter.rs` | `PosteriorVerdict` (probabilities + Shannon entropy) | Calibrated per-prover precision/FPR; uses log-odds accumulation. |
+| **Dempster-Shafer** | `src/rust/verification/dempster_shafer.rs` | `BeliefPlausibility` over `VerdictSet`, or `ArbiterError::HighConflict(k)` | Models ignorance explicitly; refuses to commit when conflict is too high. |
+| **Pareto** | `src/rust/verification/pareto_arbiter.rs` | `ParetoDecision` over multi-axis outcomes | Multi-objective (time, memory, certificate-size, trust-tier) — returns non-dominated set, not a single verdict. |
+
+[Guides](Guides) has a "Picking an arbitration mechanism" walkthrough with motivating examples.
+
+## Are MSC2020 / WordNet / ConceptNet required to run echidna?
+
+**No.** They are offline-resilient enhancements to the synonym layer. `load_cross_prover_dicts` (`src/rust/suggest/synonyms.rs`) silently returns empty `SynonymTable`s if the underscore-prefix TOMLs (`_msc2020.toml`, `_wordnet_math.toml`, `_conceptnet_seed.toml`) are missing from `data/synonyms/`. Per-prover synonym lookup still works; cross-prover `by_semantic_class` queries just return fewer hits.
+
+## Can I use TPTP problems with echidna?
+
+**Yes.** TPTP is supported on two surfaces:
+
+- **Corpus ingest** — [`src/rust/corpus/tptp.rs`](https://github.com/hyperpolymath/echidna/blob/main/src/rust/corpus/tptp.rs) walks a directory of `*.p` / `*.tptp` files and indexes annotated formulas (`fof`, `cnf` fully supported; `tff` / `thf` recognised but not translated).
+- **Exchange** — [`src/rust/exchange/tptp.rs`](https://github.com/hyperpolymath/echidna/blob/main/src/rust/exchange/tptp.rs) parses, emits, and best-effort-translates between TPTP and SMT-LIB v2 for cross-prover interop. Vampire, E, SPASS, Princess, iProver, Twee all consume TPTP natively.
+
+## What's the difference between SMTCoq bridge being a stub and a full bridge?
+
+The [`src/rust/exchange/smtcoq.rs`](https://github.com/hyperpolymath/echidna/blob/main/src/rust/exchange/smtcoq.rs) module is a **stub bridge** — its module docs say so explicitly. It supplies enough Alethe / LFSC / DRAT parser surface to drive downstream consumers and emits an *honest skeleton* with `(* TODO: SMTCoq integration not yet wired *)` markers, but does **not** invoke the actual SMTCoq Coq plugin to replay the proof in the Coq kernel.
+
+A full bridge would require the upstream SMTCoq binary on `PATH` and would replay Z3 / veriT / CVC4 unsat proofs against Coq for kernel-level re-checking. That's gated on the upstream SMTCoq plugin and is out of scope for the current module. Downstream callers can detect the stub status by grepping the emitted skeleton for the TODO markers before trusting the output.
+
+## Where's the formal data model / schema?
+
+Two complementary surfaces:
+
+- [`docs/architecture/VERISIM-ER-SCHEMA.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/architecture/VERISIM-ER-SCHEMA.md) — the formal entity-relationship schema for the VeriSim shared-state model (entities, relations, cardinalities, invariants).
+- [`crates/echidna-wire/schemas/verisim_er.capnp`](https://github.com/hyperpolymath/echidna/blob/main/crates/echidna-wire/schemas/verisim_er.capnp) — the Cap'n Proto wire schema that implements it.
+
+The 8-modality octad emission layer (`src/rust/corpus/octad.rs`) is the load-bearing producer; any corpus from any adapter can emit octads conforming to this schema.
