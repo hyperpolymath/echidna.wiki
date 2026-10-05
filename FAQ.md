@@ -8,7 +8,7 @@ There is no single number, and that is the honest answer rather than a dodge:
 the tree contains **141 `ProverKind` variants** across **105 backend
 implementation files**, of which **102** provide `suggest_tactics`. Which figure
 is "the" count depends on what you are counting.
-[`docs/PROVER_COUNT.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/PROVER_COUNT.md)
+[`docs/PROVER_COUNT.adoc`](https://github.com/hyperpolymath/echidna/blob/main/docs/PROVER_COUNT.adoc)
 is canonical and ships the commands that reproduce each one.
 
 **12 core** backends are exposed by the default REST API, mirroring
@@ -16,7 +16,7 @@ is canonical and ships the commands that reproduce each one.
 HOL Light, Mizar, PVS, ACL2, HOL4. Everything else is reachable via explicit
 `ProverKind` selection in CLI / REPL / GraphQL.
 
-The full tier table lives in [`docs/PROVER_COUNT.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/PROVER_COUNT.md).
+The full tier table lives in [`docs/PROVER_COUNT.adoc`](https://github.com/hyperpolymath/echidna/blob/main/docs/PROVER_COUNT.adoc).
 
 ## Are proofs sandboxed?
 
@@ -34,7 +34,7 @@ Yes. Implement the `ProverBackend` trait in `src/rust/provers/your_prover.rs`, a
 
 Julia sidecar (port 8090). A GNN ranks premises; a logistic regression head suggests tactics. Both can be retrained from accumulated proof outcomes stored in VeriSimDB. The architecture is "ML suggests; provers verify" — a wrong suggestion costs a CPU cycle, not soundness.
 
-See [`docs/ARCHITECTURE.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/ARCHITECTURE.md) for the data flow.
+See [`docs/ARCHITECTURE.adoc`](https://github.com/hyperpolymath/echidna/blob/main/docs/ARCHITECTURE.adoc) for the data flow.
 
 ## Is the wiki authoritative?
 
@@ -43,30 +43,36 @@ No. **The repo wins** when the wiki and the in-repo docs disagree. The wiki is a
 Canonical sources of truth:
 - [`CLAUDE.md`](https://github.com/hyperpolymath/echidna/blob/main/CLAUDE.md) for codebase orientation
 - [`.machine_readable/descriptiles/STATE.a2ml`](https://github.com/hyperpolymath/echidna/blob/main/.machine_readable/descriptiles/STATE.a2ml) for current state
-- [`docs/ROADMAP.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/ROADMAP.md) for direction
+- [`docs/ROADMAP.adoc`](https://github.com/hyperpolymath/echidna/blob/main/docs/ROADMAP.adoc) for direction
 
 ## What licence is ECHIDNA under?
 
-**The repository is currently inconsistent on this point, and you should not
-rely on this page.** Read
-[`LICENSE`](https://github.com/hyperpolymath/echidna/blob/main/LICENSE) and, if
-your use depends on the answer, ask the maintainer before proceeding.
+MPL-2.0 for the code, CC-BY-SA-4.0 for the documentation.
 
-What the tree actually says today:
-
-| Surface | States |
+| Part | Licence |
 |---|---|
-| `LICENSE`, `Cargo.toml`, README badge | AGPL-3.0-or-later |
-| Per-file `SPDX-License-Identifier` headers (588 source files) | MPL-2.0 |
-| `NOTICE` | MPL-2.0 ("Full text: LICENSE" — which is AGPL) |
-| `.reuse/dep5` | PMPL-1.0 AND Palimpsest-0.6 |
+| Code — `src/`, `crates/`, `ffi/`, `proofs/`, `spark/`, `verification/`, build system, CI | **MPL-2.0** |
+| Machine-readable specification surface — `.machine_readable/`, package/container manifests, OCI image labels | **MPL-2.0** |
+| Documentation — `docs/`, top-level `.md` / `.adoc` | **CC-BY-SA-4.0** |
+| `echidna-playground/` — the Coq-Jr sub-project | **MPL-2.0** (never relicensed) |
 
-The owner's recorded decision is AGPL-3.0-or-later; the per-file headers and
-`NOTICE` predate it and have not been migrated. Reconciling them is tracked as
-P0 licensing debt in
-[`docs/DEBT.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/DEBT.md).
-The historical migration path was dual MIT/Palimpsest-0.6 → MPL-2.0 → (decided)
-AGPL-3.0-or-later.
+MPL-2.0 is file-level copyleft: if you modify one of ECHIDNA's files and
+distribute it, that file stays open under MPL-2.0; combining ECHIDNA with your
+own code places no obligation on the rest of your work. The playground keeps
+MPL because it carries contributions from Coq-Jr Contributors, and relicensing
+someone else's contribution needs their consent.
+
+Files that previously offered `Palimpsest-0.6` now carry MPL-2.0: the
+Palimpsest Licence is MPL-2.0 with ethical provisions layered on top, so
+MPL-2.0 is the faithful reduction when that layer is not being asserted.
+
+Licence history: dual MIT/Palimpsest-0.6 → MPL-2.0 → AGPL-3.0-or-later for
+application code with the specification surface held at MPL-2.0 (2026-08) →
+MPL-2.0 throughout (re-ruled 2026-10-01). Anything describing application code
+as AGPL predates that;
+[`LICENSE`](https://github.com/hyperpolymath/echidna/blob/main/LICENSE) and
+[`NOTICE`](https://github.com/hyperpolymath/echidna/blob/main/NOTICE) are
+authoritative.
 
 ## How do I report a security issue?
 
@@ -80,7 +86,7 @@ agda, coq, lean, idris2, isabelle, metamath, mizar, hol_light, hol4, dafny, why3
 
 The first four shipped pre-2026-04; the other 13 landed in the saturation campaign. Each adapter is `pub fn ingest(root: &Path) -> Result<Corpus>` and surfaces hazard flags (`postulate`, `believe_me`, `sorry`, `cheat`, `Admitted`, …) via `AxiomUsage`.
 
-Full table with file extensions, upstream source URLs, and hazard flags: [`docs/CORPUS-ADAPTERS.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/CORPUS-ADAPTERS.md).
+Full table with file extensions, upstream source URLs, and hazard flags: [`docs/CORPUS-ADAPTERS.adoc`](https://github.com/hyperpolymath/echidna/blob/main/docs/CORPUS-ADAPTERS.adoc).
 
 ## What's the difference between the four arbitration mechanisms?
 
@@ -114,7 +120,7 @@ A full bridge would require the upstream SMTCoq binary on `PATH` and would repla
 
 Two complementary surfaces:
 
-- [`docs/architecture/VERISIM-ER-SCHEMA.md`](https://github.com/hyperpolymath/echidna/blob/main/docs/architecture/VERISIM-ER-SCHEMA.md) — the formal entity-relationship schema for the VeriSim shared-state model (entities, relations, cardinalities, invariants).
+- [`docs/architecture/VERISIM-ER-SCHEMA.adoc`](https://github.com/hyperpolymath/echidna/blob/main/docs/architecture/VERISIM-ER-SCHEMA.adoc) — the formal entity-relationship schema for the VeriSim shared-state model (entities, relations, cardinalities, invariants).
 - [`crates/echidna-wire/schemas/verisim_er.capnp`](https://github.com/hyperpolymath/echidna/blob/main/crates/echidna-wire/schemas/verisim_er.capnp) — the Cap'n Proto wire schema that implements it.
 
 The 8-modality octad emission layer (`src/rust/corpus/octad.rs`) is the load-bearing producer; any corpus from any adapter can emit octads conforming to this schema.
